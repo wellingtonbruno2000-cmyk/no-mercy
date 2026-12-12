@@ -119,13 +119,29 @@ export function Home() {
           {needName && <p className="text-center text-xs text-mist/50">Digite seu nome para começar.</p>}
         </motion.div>
 
+        {/* Jogo com baralho de verdade: contador de pontos (não precisa de nome nem de internet) */}
+        <motion.a
+          href="#contador"
+          data-testid="open-counter"
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.25 }}
+          className="panel group flex w-full items-center gap-4 p-4 transition hover:brightness-110 active:scale-[0.99] sm:p-5"
+        >
+          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-b from-[#f0c06a] to-[#b77d26] text-[#24160c] shadow-[0_10px_30px_-8px_rgba(227,169,72,.55)]">
+            <Calculator size={28} />
+          </span>
+          <span className="min-w-0 flex-1 text-left">
+            <span className="block font-display text-xl text-white">Contador de pontos</span>
+            <span className="block text-sm text-mist/70">Vai jogar com baralho de verdade? Anote palpites e rodadas que ele soma tudo.</span>
+          </span>
+          <span className="text-2xl text-gold transition group-hover:translate-x-1">›</span>
+        </motion.a>
+
         <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-sm text-mist/60">
           <button className="flex items-center gap-1.5 hover:text-white" onClick={() => setRules(true)}>
             <BookOpen size={16} /> Como jogar
           </button>
-          <a className="flex items-center gap-1.5 font-semibold text-gold hover:brightness-110" href="#contador" data-testid="open-counter">
-            <Calculator size={16} /> Contador de pontos
-          </a>
           {!install.installed && (install.canInstall || isIOS) && (
             <button
               className="flex items-center gap-1.5 font-semibold text-gold hover:brightness-110"
