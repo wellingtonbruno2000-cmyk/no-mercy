@@ -5,3 +5,4 @@ export * from './view';
 export * from './bot';
 export * from './protocol';
 export * from './bluff';
+export * from './counter';

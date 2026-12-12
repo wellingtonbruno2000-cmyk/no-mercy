@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { Bot, BookOpen, Download, RotateCcw, Share, DoorOpen, Loader2, Plus, Users, Wifi, WifiOff } from 'lucide-react';
+import { Bot, BookOpen, Calculator, Download, RotateCcw, Share, DoorOpen, Loader2, Plus, Users, Wifi, WifiOff } from 'lucide-react';
 import { useState } from 'react';
 import { APP_VERSION, BLUFF_MAX, MAX_PLAYERS, MIN_PLAYERS, maxHandsFor, type BotLevel, type GameMode } from '@nomercy/shared';
 import { ModePicker } from './ModePicker';
@@ -123,6 +123,9 @@ export function Home() {
           <button className="flex items-center gap-1.5 hover:text-white" onClick={() => setRules(true)}>
             <BookOpen size={16} /> Como jogar
           </button>
+          <a className="flex items-center gap-1.5 font-semibold text-gold hover:brightness-110" href="#contador" data-testid="open-counter">
+            <Calculator size={16} /> Contador de pontos
+          </a>
           {!install.installed && (install.canInstall || isIOS) && (
             <button
               className="flex items-center gap-1.5 font-semibold text-gold hover:brightness-110"
