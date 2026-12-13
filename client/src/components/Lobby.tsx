@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { Bot, Copy, Crown, LogOut, Mic, MicOff, Play, Plus, Share2, Timer, UserPlus, WifiOff, X } from 'lucide-react';
-import { MAX_PLAYERS, MIN_PLAYERS, TURN_SECONDS_OPTIONS, maxHandsFor, type RoomView } from '@nomercy/shared';
+import { MAX_PLAYERS, MIN_PLAYERS, TURN_SECONDS_OPTIONS, maxHandsPossible, resolveHands, type RoomView } from '@nomercy/shared';
+import { HandsPicker } from './HandsPicker';
 import { leaveRoom, send, toast } from '../lib/store';
 import { Logo } from './Logo';
 import { Avatar } from './Avatar';
@@ -75,7 +76,7 @@ export function Lobby({ room }: { room: RoomView }) {
           <h2 className="font-display text-lg text-white">
             Jogadores <span className="text-mist/50">{count}/{MAX_PLAYERS}</span>
           </h2>
-          {count >= MIN_PLAYERS && <span className="chip bg-violet/30 text-violet-400">{maxHandsFor(count)} partidas</span>}
+          {count >= MIN_PLAYERS && <span className="chip bg-violet/30 text-violet-400">{resolveHands(count, room.settings.hands)} partidas</span>}
         </div>
         <ul className="grid gap-2 sm:grid-cols-2">
           <AnimatePresence initial={false}>
@@ -165,6 +166,19 @@ export function Lobby({ room }: { room: RoomView }) {
         />
         {!isHost && <p className="mt-2 text-xs text-mist/50">Só o anfitrião escolhe o modo e a dificuldade.</p>}
       </section>
+
+      {(room.settings.mode ?? 'classic') === 'classic' && (
+        <section className="panel p-4 sm:p-5" data-testid="lobby-hands">
+          <HandsPicker
+            value={room.settings.hands ?? 0}
+            max={maxHandsPossible(Math.max(MIN_PLAYERS, count))}
+            players={Math.max(MIN_PLAYERS, count)}
+            disabled={!isHost}
+            onChange={(hands) => send('room:settings', { hands })}
+          />
+          {!isHost && <p className="mt-2 text-xs text-mist/50">Só o anfitrião escolhe.</p>}
+        </section>
+      )}
 
       <section className="panel p-4 sm:p-5">
         <h2 className="mb-3 flex items-center gap-2 font-bold text-white">

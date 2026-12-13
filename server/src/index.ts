@@ -174,8 +174,9 @@ export async function startServer(opts: ServerOptions = {}) {
     const obj = (p: unknown): Record<string, unknown> => (p && typeof p === 'object' ? (p as Record<string, unknown>) : {});
 
     socket.on('room:create', handle((p: unknown) => {
-      const { name, solo, botCount, code, mode, special, botLevel } = obj(p);
+      const { name, solo, botCount, code, mode, special, botLevel, hands } = obj(p);
       const r = manager.create(playerId, String(name ?? ''), solo ? undefined : (code as string | undefined));
+      if (typeof hands === 'number' && hands > 0) manager.updateSettings(playerId, { hands });
       if (mode === 'roleta') manager.updateSettings(playerId, { mode: 'roleta', special: special !== false });
       if (botLevel === 'easy' || botLevel === 'normal' || botLevel === 'hard') manager.updateSettings(playerId, { botLevel });
       if (solo) {
@@ -200,6 +201,7 @@ export async function startServer(opts: ServerOptions = {}) {
       const { turnSeconds: ts, mode, special } = obj(p);
       manager.updateSettings(playerId, {
         ...(typeof ts === 'number' ? { turnSeconds: ts } : {}),
+        ...(typeof obj(p).hands === 'number' ? { hands: obj(p).hands as number } : {}),
         ...(mode === 'classic' || mode === 'roleta' ? { mode } : {}),
         ...(typeof special === 'boolean' ? { special } : {}),
         ...(obj(p).botLevel === 'easy' || obj(p).botLevel === 'normal' || obj(p).botLevel === 'hard' ? { botLevel: obj(p).botLevel as 'easy' } : {}),

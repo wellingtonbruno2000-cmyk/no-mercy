@@ -1,7 +1,8 @@
 import { motion } from 'framer-motion';
 import { Bot, BookOpen, Calculator, Download, RotateCcw, Share, DoorOpen, Loader2, Plus, Users, Wifi, WifiOff } from 'lucide-react';
 import { useState } from 'react';
-import { APP_VERSION, BLUFF_MAX, MAX_PLAYERS, MIN_PLAYERS, maxHandsFor, type BotLevel, type GameMode } from '@nomercy/shared';
+import { APP_VERSION, BLUFF_MAX, MAX_PLAYERS, MIN_PLAYERS, maxHandsPossible, resolveHands, type BotLevel, type GameMode } from '@nomercy/shared';
+import { HandsPicker } from './HandsPicker';
 import { ModePicker } from './ModePicker';
 import { discardSavedGame, forgetLastRoom, getSavedName, resumeGame, returnToLastRoom, saveName, send, useStore } from '../lib/store';
 import { FloatingCards } from './FloatingCards';
@@ -22,6 +23,7 @@ export function Home() {
   const [gameMode, setGameMode] = useState<GameMode>('classic');
   const [botLevel, setBotLevel] = useState<BotLevel>('hard');
   const [special, setSpecial] = useState(true);
+  const [hands, setHands] = useState(0);
   const [busy, setBusy] = useState(false);
   const [rules, setRules] = useState(false);
   const [iosTip, setIosTip] = useState(false);
@@ -192,12 +194,17 @@ export function Home() {
         </div>
         <p className="mt-3 flex items-center gap-2 text-sm text-mist/60">
           <Users size={16} /> {players - 1} {players - 1 === 1 ? 'bot' : 'bots'} ·{' '}
-          {gameMode === 'roleta' ? 'último de pé vence' : `${maxHandsFor(players)} partidas${players <= 4 ? ' · mesa 3D' : ''}`}
+          {gameMode === 'roleta' ? 'último de pé vence' : `${resolveHands(players, hands)} partidas${players <= 4 ? ' · mesa 3D' : ''}`}
         </p>
+        {gameMode === 'classic' && (
+          <div className="mt-4 rounded-2xl bg-black/20 p-3 ring-1 ring-white/5" data-testid="solo-hands">
+            <HandsPicker value={Math.min(hands, maxHandsPossible(players))} max={maxHandsPossible(players)} players={players} onChange={setHands} />
+          </div>
+        )}
         <button
           className="btn-primary mt-5 w-full"
           disabled={busy || !connected}
-          onClick={() => run(() => send('room:create', { name: cleanName, solo: true, botCount: players - 1, mode: gameMode, special, botLevel }))}
+          onClick={() => run(() => send('room:create', { name: cleanName, solo: true, botCount: players - 1, mode: gameMode, special, botLevel, hands: gameMode === 'classic' ? Math.min(hands, maxHandsPossible(players)) : 0 }))}
         >
           {busy ? <Loader2 className="animate-spin" /> : <Bot />} Começar
         </button>

@@ -12,7 +12,7 @@ export const COLOR_LABEL: Record<CardColor, string> = {
 };
 
 /** Versão do jogo (mostrada na tela inicial e em /health). */
-export const APP_VERSION = '2.6.1';
+export const APP_VERSION = '2.7.0';
 
 export const DECK_SIZE = 55;
 export const MIN_PLAYERS = 2;
@@ -96,6 +96,18 @@ export const MAX_HANDS_CAP = 12;
 /** Máximo de partidas do jogo para N jogadores: até 12, ou menos se o baralho não der para todos. */
 export function maxHandsFor(playerCount: number): number {
   return Math.min(MAX_HANDS_CAP, Math.floor(DECK_SIZE / playerCount));
+}
+
+/** Máximo absoluto de partidas que o baralho de 55 cartas permite para N jogadores. */
+export function maxHandsPossible(playerCount: number): number {
+  return Math.max(1, Math.floor(DECK_SIZE / Math.max(1, playerCount)));
+}
+
+/** Partidas escolhidas (0 = padrão), ajustadas ao que o baralho permite. */
+export function resolveHands(playerCount: number, chosen?: number): number {
+  const c = Math.floor(Number(chosen) || 0);
+  if (c <= 0) return maxHandsFor(playerCount);
+  return Math.min(maxHandsPossible(playerCount), c);
 }
 
 /**

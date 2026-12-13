@@ -14,6 +14,8 @@ export interface RoomSettings {
   special: boolean;
   /** Dificuldade dos bots (todos os modos). */
   botLevel: BotLevel;
+  /** Clássico: número de partidas (0 = padrão, até 12). */
+  hands?: number;
 }
 
 export const TURN_SECONDS_OPTIONS = [0, 30, 60, 90] as const;

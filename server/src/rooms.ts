@@ -6,6 +6,7 @@ import {
   botPlay,
   GameError,
   getPlayerView,
+  DECK_SIZE,
   MAX_PLAYERS,
   MIN_PLAYERS,
   placeBid,
@@ -368,6 +369,11 @@ export class RoomManager {
       }
       room.settings.turnSeconds = patch.turnSeconds;
     }
+    if (patch.hands !== undefined) {
+      const h = Math.floor(Number(patch.hands));
+      if (!Number.isFinite(h) || h < 0 || h > DECK_SIZE / MIN_PLAYERS) throw new RoomError('Número de partidas inválido.');
+      room.settings.hands = h;
+    }
     this.hooks.onChange(room);
   }
 
@@ -398,7 +404,7 @@ export class RoomManager {
     room.bluff = null;
     room.game = createGame(
       room.members.map((m) => ({ id: m.id, name: m.name, isBot: m.isBot })),
-      { randomInt: this.randomInt },
+      { randomInt: this.randomInt, maxHands: room.settings.hands ?? 0 },
     );
     room.status = 'PLAYING';
     this.hooks.onChange(room);

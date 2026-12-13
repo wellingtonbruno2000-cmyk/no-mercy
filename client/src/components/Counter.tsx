@@ -7,6 +7,7 @@ import {
   Check,
   ChevronDown,
   ChevronUp,
+  Flag,
   EyeOff,
   Minus,
   Plus,
@@ -23,11 +24,13 @@ import {
   counterBidSum,
   counterConfirmBids,
   counterConfirmResults,
+  counterFinishNow,
   counterForbidden,
   counterMaxPossible,
   counterRanking,
   counterScore,
   counterSetBid,
+  counterSetMaxHands,
   counterSetWon,
   counterUndo,
   counterWonSum,
@@ -163,8 +166,18 @@ export function Counter({ onExit }: { onExit: () => void }) {
             ) : (
               <Champion s={s} onAgain={() => setS(rematch(s))} />
             )}
-            <Scoreboard s={s} onUndo={() => apply(counterUndo)} />
-            <History s={s} />
+            {s.current ? (
+              <Scoreboard s={s} apply={apply} />
+            ) : (
+              <button
+                className="btn-ghost w-full !py-2 text-sm"
+                onClick={() => apply(counterUndo)}
+                data-testid="counter-undo"
+              >
+                <Undo2 size={16} /> Desfazer última partida
+              </button>
+            )}
+            <History s={s} defaultOpen={!s.current} />
           </>
         )}
       </main>
@@ -317,7 +330,7 @@ function Setup({ onStart }: { onStart: (s: CounterState) => void }) {
         </label>
         <div>
           <span className="mb-1.5 block text-xs font-bold uppercase tracking-widest text-mist/60">
-            Partidas (cartas na última)
+            Até quantas partidas?
           </span>
           <Stepper
             value={handsValue}
@@ -326,9 +339,22 @@ function Setup({ onStart }: { onStart: (s: CounterState) => void }) {
             onChange={setHands}
             testid="counter-hands"
           />
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {[3, 5, 7, 10, 12, maxPossible]
+              .filter((v, i, a) => v <= maxPossible && a.indexOf(v) === i)
+              .map((v) => (
+                <button
+                  key={v}
+                  onClick={() => setHands(v)}
+                  className={`rounded-lg px-2.5 py-1 text-sm font-bold ${handsValue === v ? "bg-gold text-night" : "bg-white/10 text-mist ring-1 ring-white/10"}`}
+                >
+                  {v === maxPossible && v > 12 ? `${v} (máx.)` : v}
+                </button>
+              ))}
+          </div>
           <p className="mt-1 text-[11px] text-mist/50">
-            Padrão: até 12 (com {Math.max(2, n)} jogadores dá no máximo{" "}
-            {maxPossible}).
+            A partida 1 tem 1 carta, a 2 tem 2… Com {Math.max(2, n)} jogadores
+            o baralho dá no máximo {maxPossible}. Dá para mudar durante o jogo.
           </p>
         </div>
       </div>
@@ -642,7 +668,23 @@ function Stepper({
 
 // ---------------------------------------------------------------- Placar e histórico
 
-function Scoreboard({ s, onUndo }: { s: CounterState; onUndo: () => void }) {
+function Scoreboard({
+  s,
+  apply,
+}: {
+  s: CounterState;
+  apply: (fn: (x: CounterState) => CounterState, sound?: Parameters<typeof sfx>[0]) => void;
+}) {
+  const onUndo = () => apply(counterUndo);
+  const inMain = s.current?.stage === "MAIN";
+  const finish = () => {
+    if (
+      confirm(
+        `Encerrar agora? Vale a pontuação das ${s.hands.length} partidas já fechadas.`,
+      )
+    )
+      apply(counterFinishNow, "roundWin");
+  };
   const rows = useMemo(() => counterRanking(s), [s]);
   const played = s.hands.length;
   const canUndo =
@@ -683,20 +725,48 @@ function Scoreboard({ s, onUndo }: { s: CounterState; onUndo: () => void }) {
           </motion.li>
         ))}
       </ol>
-      <button
-        className="btn-ghost mt-3 w-full !py-2 text-sm"
-        disabled={!canUndo}
-        onClick={onUndo}
-        data-testid="counter-undo"
-      >
-        <Undo2 size={16} /> Desfazer última partida
-      </button>
+      {inMain && (
+        <div className="mt-3 flex items-center justify-between gap-3 rounded-2xl bg-black/25 p-2.5 ring-1 ring-white/5">
+          <span className="text-sm text-mist/80">Total de partidas</span>
+          <Stepper
+            value={s.maxHands}
+            min={s.current!.number}
+            max={counterMaxPossible(s.players.length)}
+            onChange={(v) => apply((x) => counterSetMaxHands(x, v))}
+            testid="counter-max-hands"
+            compact
+          />
+        </div>
+      )}
+      <div className={`mt-3 grid gap-2 ${inMain ? "grid-cols-2" : ""}`}>
+        <button
+          className="btn-ghost w-full !py-2 text-sm"
+          disabled={!canUndo}
+          onClick={onUndo}
+          data-testid="counter-undo"
+        >
+          <Undo2 size={16} /> Desfazer
+        </button>
+        {inMain && (
+          <button
+            className="btn-ghost w-full !py-2 text-sm"
+            disabled={s.hands.length === 0}
+            onClick={finish}
+            data-testid="counter-finish"
+          >
+            <Flag size={16} /> Encerrar agora
+          </button>
+        )}
+      </div>
     </section>
   );
 }
 
-function History({ s }: { s: CounterState }) {
-  const [open, setOpen] = useState(false);
+function History({ s, defaultOpen }: { s: CounterState; defaultOpen?: boolean }) {
+  const [open, setOpen] = useState(!!defaultOpen);
+  useEffect(() => {
+    if (defaultOpen) setOpen(true);
+  }, [defaultOpen]);
   const all = [...s.hands, ...s.tiebreaks];
   if (!all.length) return null;
   const totals: Record<string, number> = {};
@@ -774,28 +844,73 @@ function History({ s }: { s: CounterState }) {
 }
 
 function Champion({ s, onAgain }: { s: CounterState; onAgain: () => void }) {
+  const rows = counterRanking(s);
+  const best = Math.max(1, ...rows.map((r) => r.total));
   return (
     <motion.section
       initial={{ scale: 0.95, opacity: 0 }}
       animate={{ scale: 1, opacity: 1 }}
-      className="panel p-5 text-center"
+      className="panel p-5"
       data-testid="counter-champion"
     >
-      <Trophy
-        size={44}
-        className="mx-auto text-gold drop-shadow-[0_0_20px_rgba(227,169,72,.6)]"
-      />
-      <p className="mt-2 text-xs font-bold uppercase tracking-widest text-mist/60">
-        Campeão
-      </p>
-      <h2 className="font-display text-3xl text-gold">
-        {s.championId ? nameOf(s, s.championId) : ""}
-      </h2>
-      {s.tiebreaks.length > 0 && (
-        <p className="mt-1 text-xs text-mist/60">
-          Decidido no desempate ({s.tiebreaks.length}).
+      <div className="text-center">
+        <Trophy
+          size={44}
+          className="mx-auto text-gold drop-shadow-[0_0_20px_rgba(227,169,72,.6)]"
+        />
+        <p className="mt-2 text-xs font-bold uppercase tracking-widest text-mist/60">
+          Resultado final · {s.hands.length}{" "}
+          {s.hands.length === 1 ? "partida" : "partidas"}
         </p>
-      )}
+        <h2 className="font-display text-3xl text-gold">
+          {s.championId ? nameOf(s, s.championId) : ""}
+        </h2>
+        {s.tiebreaks.length > 0 && (
+          <p className="mt-1 text-xs text-mist/60">
+            Decidido no desempate ({s.tiebreaks.length}).
+          </p>
+        )}
+      </div>
+      <ol className="mt-5 space-y-2" data-testid="counter-final">
+        {rows.map((r, i) => (
+          <motion.li
+            key={r.id}
+            initial={{ opacity: 0, x: -12 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ delay: 0.08 * i }}
+            className={`rounded-2xl px-3 py-2.5 ${i === 0 ? "bg-gold/15 ring-1 ring-gold/40" : "bg-black/25"}`}
+          >
+            <div className="flex items-center gap-3">
+              <span
+                className={`w-8 text-center font-display text-xl ${i === 0 ? "text-gold" : "text-mist/60"}`}
+              >
+                {r.position}º
+              </span>
+              <span className="min-w-0 flex-1 truncate font-semibold text-white">
+                {r.name}
+              </span>
+              <span className="text-xs text-mist/60">
+                {r.hits} {r.hits === 1 ? "acerto" : "acertos"}
+              </span>
+              <span className="w-16 text-right font-display text-2xl text-gold">
+                {r.total}
+                <span className="ml-0.5 text-xs text-mist/60">pts</span>
+              </span>
+            </div>
+            <div className="ml-11 mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/10">
+              <motion.div
+                className={`h-full rounded-full ${i === 0 ? "bg-gold" : "bg-mist/50"}`}
+                initial={{ width: 0 }}
+                animate={{ width: `${(r.total / best) * 100}%` }}
+                transition={{ delay: 0.2 + 0.08 * i, duration: 0.6 }}
+              />
+            </div>
+          </motion.li>
+        ))}
+      </ol>
+      <p className="mt-3 text-center text-xs text-mist/50">
+        Veja abaixo a pontuação de cada partida.
+      </p>
       <button
         className="btn-gold mt-4 w-full"
         onClick={onAgain}

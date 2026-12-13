@@ -3,6 +3,7 @@ import {
   defaultRandomInt,
   isJoker,
   maxHandsFor,
+  resolveHands,
   MAX_PLAYERS,
   MIN_PLAYERS,
   shuffle,
@@ -31,6 +32,8 @@ export interface CreateGameOptions {
   randomInt?: RandomInt;
   /** Assento de quem embaralha a primeira partida. Padrão: sorteado. */
   startDealerSeat?: number;
+  /** Número de partidas escolhido (0/indefinido = padrão: até 12). */
+  maxHands?: number;
 }
 
 function zeroMap(ids: readonly string[]): Record<string, number> {
@@ -67,7 +70,7 @@ export function createGame(players: PlayerInfo[], opts: CreateGameOptions = {}):
   const startDealerSeat = opts.startDealerSeat ?? randomInt(players.length);
   const state: GameState = {
     players: players.map((p) => ({ ...p })),
-    maxHands: maxHandsFor(players.length),
+    maxHands: resolveHands(players.length, opts.maxHands),
     startDealerSeat,
     stage: 'MAIN',
     phase: 'BIDDING',

@@ -286,6 +286,36 @@ export function counterConfirmResults(prev: CounterState): CounterState {
   return s;
 }
 
+/** Muda o total de partidas no meio do jogo (não pode ser menor que a partida atual). */
+export function counterSetMaxHands(prev: CounterState, max: number): CounterState {
+  const s = copy(prev);
+  const c = s.current;
+  if (!c || c.stage !== "MAIN") return prev;
+  const limit = counterMaxPossible(s.players.length);
+  s.maxHands = Math.max(c.number, Math.min(limit, Math.floor(max)));
+  return s;
+}
+
+/** Encerra o jogo agora, contando só as partidas já fechadas (empate vai para o desempate). */
+export function counterFinishNow(prev: CounterState): CounterState {
+  const s = copy(prev);
+  const c = s.current;
+  if (!c || c.stage !== "MAIN") return prev;
+  if (s.hands.length === 0)
+    throw new CounterError("Feche pelo menos uma partida antes de encerrar.");
+  s.maxHands = s.hands.length;
+  const totals = counterTotals(s);
+  const tied = topTied(
+    s.players.map((p) => p.id),
+    (id) => totals[id],
+  );
+  if (tied.length === 1) {
+    s.championId = tied[0];
+    s.current = null;
+  } else s.current = tiebreakHand(s, tied);
+  return s;
+}
+
 /** Desfaz a última partida fechada (volta para a tela de resultados dela). */
 export function counterUndo(prev: CounterState): CounterState {
   const s = copy(prev);

@@ -3,7 +3,9 @@ import {
   CounterError,
   counterConfirmBids,
   counterConfirmResults,
+  counterFinishNow,
   counterForbidden,
+  counterSetMaxHands,
   counterRanking,
   counterSetBid,
   counterSetWon,
@@ -84,5 +86,21 @@ describe("contador de pontos (vida real)", () => {
     const champ = t3.championId!;
     expect(champ).toBeTruthy();
     expect(counterRanking(t3)[0].id).toBe(champ);
+  });
+
+  it("dá para mudar o total de partidas e encerrar antes", () => {
+    let s = createCounter(["A", "B"], 0, 5);
+    expect(() => counterFinishNow(s)).toThrow(CounterError);
+    s = play(s, [1, 0], [1, 0]); // p2 (primeiro) acerta 1 -> 11
+    s = counterSetMaxHands(s, 1);
+    expect(s.maxHands).toBe(2); // não pode ficar abaixo da partida atual
+    s = counterSetMaxHands(s, 20);
+    expect(s.maxHands).toBe(20);
+    s = counterSetMaxHands(s, 99);
+    expect(s.maxHands).toBe(27); // 55 cartas / 2 jogadores
+    s = counterFinishNow(s);
+    expect(s.maxHands).toBe(1);
+    expect(s.current).toBeNull();
+    expect(s.championId).toBe("p2");
   });
 });

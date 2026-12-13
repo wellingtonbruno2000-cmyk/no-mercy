@@ -524,3 +524,12 @@ describe('embaralhamento justo', () => {
     expect(new Set(dealt).size).toBe(4);
   });
 });
+
+describe('número de partidas escolhido', () => {
+  it('usa o número escolhido, limitado pelo baralho', () => {
+    expect(createGame(players(4), { maxHands: 5 }).maxHands).toBe(5);
+    expect(createGame(players(4), { maxHands: 0 }).maxHands).toBe(12);
+    expect(createGame(players(2), { maxHands: 99 }).maxHands).toBe(27);
+    expect(createGame(players(8), { maxHands: 10 }).maxHands).toBe(6);
+  });
+});
